@@ -17,22 +17,72 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect non-doc changes (safe for required status checks)
+        id: filter
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3
+        with:
+          filters: |
+            code:
+              - '**'
+              - '!**/*.md'
+              - '!*.md'
+              - '!LICENSE'
+              - '!LICENSE.*'
+
+      - name: Secret Scan (Gitleaks CLI)
+        run: |
+          GITLEAKS_VERSION="8.24.2"
+          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz -C /tmp gitleaks
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            /tmp/gitleaks detect --source . --log-opts="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" --redact --no-banner
+          else
+            /tmp/gitleaks detect --source . --log-opts="-1" --redact --no-banner
+          fi
+
+      - name: Docs-only fast path notice
+        if: steps.filter.outputs.code == 'false' && github.event_name != 'workflow_dispatch'
+        run: echo "Docs-only change detected — skipping heavy Node/SAST steps while reporting required status check green."
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        if: steps.filter.outputs.code == 'true' || github.event_name == 'workflow_dispatch'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
           cache: 'npm'
 
       - name: Install dependencies
+        if: steps.filter.outputs.code == 'true' || github.event_name == 'workflow_dispatch'
         run: npm ci
 
       - name: Run Typecheck
+        if: steps.filter.outputs.code == 'true' || github.event_name == 'workflow_dispatch'
         run: npm run check
 
+      - name: Dependency Security Audit
+        if: steps.filter.outputs.code == 'true' || github.event_name == 'workflow_dispatch'
+        run: npm audit --audit-level=high
+
+      - name: Setup uv
+        if: steps.filter.outputs.code == 'true' || github.event_name == 'workflow_dispatch'
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+
+      - name: Static Security Scan (Semgrep)
+        if: steps.filter.outputs.code == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            uvx semgrep scan --config auto --error --baseline-commit "${{ github.event.pull_request.base.sha }}"
+          else
+            uvx semgrep scan --config auto --error --baseline-commit HEAD~1
+          fi
+
       - name: Run Tests (Vitest)
+        if: steps.filter.outputs.code == 'true' || github.event_name == 'workflow_dispatch'
         run: npm test
 
       - name: Build Monorepo Workspaces
+        if: steps.filter.outputs.code == 'true' || github.event_name == 'workflow_dispatch'
         run: npm run build
