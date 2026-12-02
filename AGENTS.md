@@ -9,7 +9,7 @@ This document defines operational guidelines, security constraints, and verifica
 1. **Security-First & Stateless Privacy (NON-NEGOTIABLE)**:
    - Maintain **Stateless BYOK Envelope Encryption** (zero server-side secret persistence) and strict **Dynamic Origin Validation** (`*.qozara.org` + `localhost`).
    - Never commit `.env`, `.dev.vars`, or user keys; use `.env.example` / `apps/worker/example.dev.vars` for placeholders.
-   - Run `npm audit --audit-level=high`, `gitleaks`, and `semgrep` (via `verify-gates.sh`) before committing or pushing.
+   - Run `npm audit --audit-level=high` before committing or pushing. If optional maintainer SDLC tooling (`gitleaks`, `semgrep`, or `verify-gates.sh`) is installed, run it as well.
 
 2. **Isomorphic Client SDK Boundary**:
    - Keep `packages/client` (`@qozara/ai-client`) runtime-agnostic so browser apps, Node.js CLIs, and edge workers consume it cleanly without server secrets or DOM assumptions.
@@ -26,13 +26,14 @@ This document defines operational guidelines, security constraints, and verifica
 ## Verification Command Registry
 
 ```bash
-# Deterministic SDLC quality gates
-~/.config/agent-harness/core/scripts/verify-gates.sh "$(pwd)"
-
-# Typecheck, tests, and build
+# Standard baseline verification (required for all contributors)
 npm run check
 npm test
 npm run build
+npm audit --audit-level=high
+
+# Optional maintainer SDLC quality gates (if qozara/agent-harness is installed)
+# ~/.config/agent-harness/core/scripts/verify-gates.sh "$(pwd)"
 ```
 
 ---
