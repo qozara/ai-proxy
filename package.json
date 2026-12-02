@@ -7,6 +7,10 @@
     "apps/*",
     "packages/*"
   ],
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
   "scripts": {
     "dev": "npm run dev --workspace=@qozara/ai-proxy-worker",
     "build": "npm run build --workspaces --if-present",
@@ -21,6 +25,7 @@
   },
   "overrides": {
     "esbuild": "^0.28.2",
+    "ws": "^8.23.1",
     "tsup": {
       "esbuild": "^0.28.2"
     }
