@@ -19,6 +19,7 @@ This document defines operational guidelines, security constraints, and verifica
 
 4. **GitFlow Branching & Zero Path Leakage**:
    - Never commit or push directly to `main`; use `feature/<name>`, `fix/<name>`, `refactor/<name>`, or `chore/<name>`.
+   - **Staging Pointer Invariant:** `staging` is an ephemeral Vercel `preview.*` pointer—push PR commits for UAT via `git push --force-with-lease origin HEAD:refs/heads/staging` (never commit directly to or open PRs against `staging`), and let `.github/workflows/sync-staging.yml` unconditionally reset `origin/staging` to `origin/main` on every merge to `main`.
    - Never leak absolute local workstation paths (OS user home directories or `file:///`) or `.sqlite`/`.ndjson`/`.db` artifacts into tracked files.
 
 ---

@@ -1,0 +1,28 @@
+name: Sync Staging with Main
+
+permissions:
+  contents: write
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: sync-staging-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sync-staging:
+    name: Reset staging to main
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: true
+
+      - name: Sync origin/staging to main
+        run: git push --force origin HEAD:refs/heads/staging
