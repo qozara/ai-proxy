@@ -47,3 +47,12 @@ npm audit --audit-level=high
 | Isomorphic Client SDK (`@qozara/ai-client`) | `packages/client/` |
 | Architecture Decision Records | `docs/adr/` |
 | Package Manifest & Scripts | `package.json` |
+
+---
+
+## Infrastructure & Deployment (`qozara/infra`)
+
+- **Zero ClickOps:** Do not manually edit Cloudflare DNS/R2/TLS or Vercel project/domain/env schemas in web dashboards. Manage all infra declaratively via PR in `qozara/infra/stacks/ai-proxy/` (using `modules/qozara-app`). Isolated state: `apps/ai-proxy/terraform.tfstate`.
+- **Domains:** `ai.qozara.org` (preview: `preview.ai.qozara.org`).
+- **Secrets & Env Values:** OpenTofu manages env var **names and targets only** (`lifecycle { ignore_changes = [value] }`). Set or rotate actual secret values with `vercel env add` or the Vercel dashboard—never commit them.
+- **Release & Rollback:** Push PR commits to `staging` (`git push --force-with-lease origin HEAD:refs/heads/staging`) to smoke-test `preview.*`, pass `verify-gates.sh` + CI before merging to `main` (production deploy), and keep `vercel rollback` ready for instant rollback.
