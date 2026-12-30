@@ -226,3 +226,13 @@ npx wrangler secret put GOOGLE_GENERATIVE_AI_API_KEY
 npx wrangler secret put KV_REST_API_URL
 npx wrangler secret put KV_REST_API_TOKEN
 ```
+
+---
+
+## Infrastructure & Deployment
+
+Infrastructure for this project (Vercel project, custom domains, environment variable schema, and Cloudflare DNS) is managed declaratively in [`qozara/infra`](https://github.com/qozara/infra) under `stacks/ai-proxy/` (powered by `modules/qozara-app`).
+
+- **Domains:** `ai.qozara.org` (preview: `preview.ai.qozara.org`).
+- **Env var values:** OpenTofu tracks variable names and targets only; set or rotate secret values via `vercel env add`.
+- **Preview & production flow:** Push an open PR branch to `staging` (`git push --force-with-lease origin HEAD:refs/heads/staging`) to test on `preview.*`, merge to `main` after CI passes for production deployment, and use `vercel rollback` if a release needs to be reverted.
